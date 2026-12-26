@@ -1,12 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 
 // ItemsContext reads and writes real LostLink data in Supabase (`items` table
-// and `item-images` storage bucket), converting snake_case columns into the
-// camelCase shape used by all existing pages and components.
+// and `item-images` storage bucket), and listens to Supabase Realtime for live
+// Lost / Found item and claim notifications.
 
 const ItemsContext = createContext(null)
+const BROWSER_NOTIF_KEY = 'lostlink_browser_notifs'
 
 function fromDbRow(row) {
   return {
@@ -30,11 +31,91 @@ function fromDbRow(row) {
   }
 }
 
+function readBrowserNotifPref() {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false
+  try {
+    return (
+      Notification.permission === 'granted' &&
+      localStorage.getItem(BROWSER_NOTIF_KEY) === 'true'
+    )
+  } catch {
+    return false
+  }
+}
+
 export function ItemsProvider({ children }) {
   const { user } = useAuth()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [toast, setToast] = useState(null)
+  const [browserNotifsEnabled, setBrowserNotifsEnabled] = useState(readBrowserNotifPref)
+  const toastTimerRef = useRef(null)
+
+  const showAlert = useCallback(
+    ({ title, body, to }) => {
+      setToast({ title, body, to })
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+      toastTimerRef.current = setTimeout(() => setToast(null), 6500)
+
+      if (
+        browserNotifsEnabled &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        try {
+          new Notification(title, {
+            body,
+            icon: '/favicon.svg',
+          })
+        } catch {
+          // Ignore browsers that restrict Notification constructor
+        }
+      }
+    },
+    [browserNotifsEnabled],
+  )
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToast(null)
+  }, [])
+
+  const toggleBrowserNotifs = useCallback(async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return
+
+    if (browserNotifsEnabled) {
+      setBrowserNotifsEnabled(false)
+      try {
+        localStorage.setItem(BROWSER_NOTIF_KEY, 'false')
+      } catch {
+        // Ignore storage errors
+      }
+      return
+    }
+
+    const permission =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission()
+
+    if (permission === 'granted') {
+      setBrowserNotifsEnabled(true)
+      try {
+        localStorage.setItem(BROWSER_NOTIF_KEY, 'true')
+      } catch {
+        // Ignore storage errors
+      }
+      setToast({
+        title: 'Browser alerts enabled!',
+        body: 'You will get popups when new Lost or Found items are posted.',
+        to: '/browse',
+      })
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+      toastTimerRef.current = setTimeout(() => setToast(null), 4500)
+    }
+  }, [browserNotifsEnabled])
 
   const refreshItems = useCallback(async () => {
     if (!user) {
@@ -61,6 +142,71 @@ export function ItemsProvider({ children }) {
   useEffect(() => {
     refreshItems()
   }, [refreshItems])
+
+  // Subscribe to live item changes across all SRKR users
+  useEffect(() => {
+    if (!user) return undefined
+
+    const channel = supabase
+      .channel('lostlink-items-live')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'items' },
+        (payload) => {
+          const newItem = fromDbRow(payload.new)
+          setItems((prev) =>
+            prev.some((i) => i.id === newItem.id) ? prev : [newItem, ...prev],
+          )
+          if (newItem.userId !== user.id) {
+            const isLost = newItem.type === 'lost'
+            showAlert({
+              title: isLost
+                ? `New Lost Item: ${newItem.title}`
+                : `New Found Item: ${newItem.title}`,
+              body: `${newItem.category} · ${newItem.location}`,
+              to: `/item/${newItem.id}`,
+            })
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'items' },
+        (payload) => {
+          const updated = fromDbRow(payload.new)
+          setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+
+          if (updated.userId === user.id && updated.status === 'pending' && updated.claim) {
+            showAlert({
+              title: `Claim Request: ${updated.title}`,
+              body: `${updated.claim.name} wants to review this item.`,
+              to: `/item/${updated.id}`,
+            })
+          } else if (updated.claimedBy === user.id && updated.status === 'claimed') {
+            showAlert({
+              title: `Claim Approved: ${updated.title}`,
+              body: `Reach out to ${updated.contactName} for handover.`,
+              to: `/item/${updated.id}`,
+            })
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'items' },
+        (payload) => {
+          const deletedId = payload.old?.id
+          if (deletedId) {
+            setItems((prev) => prev.filter((i) => i.id !== deletedId))
+          }
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user, showAlert])
 
   const uploadItemImage = async (file) => {
     if (!file) return { url: null, error: null }
@@ -122,7 +268,7 @@ export function ItemsProvider({ children }) {
     }
 
     const newItem = fromDbRow(data)
-    setItems((prev) => [newItem, ...prev])
+    setItems((prev) => (prev.some((i) => i.id === newItem.id) ? prev : [newItem, ...prev]))
     return { ok: true, item: newItem }
   }
 
@@ -218,6 +364,10 @@ export function ItemsProvider({ children }) {
         items,
         loading,
         error,
+        toast,
+        dismissToast,
+        browserNotifsEnabled,
+        toggleBrowserNotifs,
         refreshItems,
         addItem,
         claimItem,

@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Menu, X, LogOut, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LostLinkLogo from './LostLinkLogo'
+import NotificationBell from './NotificationBell'
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -55,40 +56,44 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
-          {user && (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/profile"
-                title="Edit profile"
-                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-lavender-700 lg:inline-flex"
-              >
-                <User className="h-4 w-4 text-lavender-600" />
-                {firstName}
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                aria-label="Sign out"
-                title="Sign out"
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-navy-200 px-3 py-2 text-sm font-semibold text-navy-700 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden lg:inline">Sign Out</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <div className="flex items-center gap-2">
+          {user && <NotificationBell />}
 
-        <button
-          type="button"
-          className="rounded-lg p-2 text-navy-800 transition-colors hover:bg-navy-50 md:hidden"
-          onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={open}
-        >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+          <div className="hidden items-center gap-2 md:flex">
+            {user && (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/profile"
+                  title="Edit profile"
+                  className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-lavender-700 lg:inline-flex"
+                >
+                  <User className="h-4 w-4 text-lavender-600" />
+                  {firstName}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-navy-200 px-3 py-2 text-sm font-semibold text-navy-700 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden lg:inline">Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="rounded-lg p-2 text-navy-800 transition-colors hover:bg-navy-50 md:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={open}
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {open && (

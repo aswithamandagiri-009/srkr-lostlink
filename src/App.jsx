@@ -4,6 +4,7 @@ import { ItemsProvider } from './context/ItemsContext'
 import Navbar from './components/Navbar'
 import PageBackBar from './components/PageBackBar'
 import Footer from './components/Footer'
+import ToastBanner from './components/ToastBanner'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import ReportLost from './pages/ReportLost'
@@ -37,6 +38,7 @@ function ProtectedLayout({ children }) {
       <PageBackBar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <ToastBanner />
     </div>
   )
 }
