@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
+  Clock,
   GraduationCap,
   Hash,
   Phone,
@@ -62,14 +63,14 @@ export default function ClaimItem() {
     return (
       <section className="container-app py-16">
         <div className="mx-auto max-w-xl rounded-2xl bg-white p-10 text-center shadow-soft ring-1 ring-navy-100/60">
-          <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-emerald-500" />
+          <Clock className="mx-auto mb-4 h-14 w-14 text-amber-500" />
           <h1 className="text-2xl font-extrabold text-navy-900">
-            {isLost ? 'Response Submitted!' : 'Claim Submitted!'}
+            {isLost ? 'Found Notice Sent!' : 'Claim Request Sent!'}
           </h1>
           <p className="mt-3 text-navy-600">
-            <strong>{item.title}</strong> is now marked as Claimed. Please reach out to{' '}
+            <strong>{item.title}</strong> is now <strong>Pending Review</strong>.{' '}
             <strong>{item.contactName}</strong>
-            {contactHint ? ` (${contactHint})` : ''} to verify and arrange handover.
+            {contactHint ? ` (${contactHint})` : ''} will review your details and approve or reject the request.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
@@ -91,15 +92,30 @@ export default function ClaimItem() {
   }
 
   const currentStatus = item.status ?? item.type
-  if (currentStatus === 'claimed') {
+  if (currentStatus === 'pending' || currentStatus === 'claimed') {
+    const isPending = currentStatus === 'pending'
     return (
       <section className="container-app py-16">
         <div className="mx-auto max-w-xl rounded-2xl bg-white p-10 text-center shadow-soft ring-1 ring-navy-100/60">
-          <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-lavender-600" />
-          <h1 className="text-2xl font-extrabold text-navy-900">Already Claimed</h1>
+          {isPending ? (
+            <Clock className="mx-auto mb-4 h-12 w-12 text-amber-500" />
+          ) : (
+            <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-lavender-600" />
+          )}
+          <h1 className="text-2xl font-extrabold text-navy-900">
+            {isPending ? 'Claim Pending Review' : 'Already Claimed'}
+          </h1>
           <p className="mt-3 text-navy-600">
-            <strong>{item.title}</strong> has already been claimed
-            {item.claim?.name ? ` by ${item.claim.name}` : ''}.
+            {isPending ? (
+              <>
+                A claim request for <strong>{item.title}</strong> is already waiting for the reporter&apos;s approval.
+              </>
+            ) : (
+              <>
+                <strong>{item.title}</strong> has already been claimed
+                {item.claim?.name ? ` by ${item.claim.name}` : ''}.
+              </>
+            )}
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link

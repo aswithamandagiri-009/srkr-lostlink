@@ -12,6 +12,8 @@ import ItemDetails from './pages/ItemDetails'
 import ClaimItem from './pages/ClaimItem'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
+import MyReports from './pages/MyReports'
+import Profile from './pages/Profile'
 
 function AuthLoadingScreen() {
   return (
@@ -97,6 +99,22 @@ export default function App() {
               element={
                 <ProtectedLayout>
                   <ReportFound />
+                </ProtectedLayout>
+              }
+            />
+            <Route
+              path="/my-reports"
+              element={
+                <ProtectedLayout>
+                  <MyReports />
+                </ProtectedLayout>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedLayout>
+                  <Profile />
                 </ProtectedLayout>
               }
             />

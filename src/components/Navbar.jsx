@@ -9,6 +9,7 @@ const navLinks = [
   { to: '/browse', label: 'Browse Items' },
   { to: '/report-lost', label: 'Report Lost' },
   { to: '/report-found', label: 'Report Found' },
+  { to: '/my-reports', label: 'My Reports' },
 ]
 
 export default function Navbar() {
@@ -25,7 +26,7 @@ export default function Navbar() {
   const firstName = user?.name?.split(' ')[0] ?? ''
 
   const linkClass = ({ isActive }) =>
-    `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+    `whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
       isActive
         ? 'bg-navy-900 text-white'
         : 'text-navy-700 hover:bg-navy-50 hover:text-navy-900'
@@ -57,13 +58,14 @@ export default function Navbar() {
         <div className="hidden items-center gap-2 md:flex">
           {user && (
             <div className="flex items-center gap-2">
-              <span
-                title={`${user.branch} (${user.regNo})`}
-                className="hidden items-center gap-1.5 text-sm font-semibold text-navy-700 lg:inline-flex"
+              <Link
+                to="/profile"
+                title="Edit profile"
+                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-lavender-700 lg:inline-flex"
               >
                 <User className="h-4 w-4 text-lavender-600" />
                 {firstName}
-              </span>
+              </Link>
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -108,12 +110,16 @@ export default function Navbar() {
           ))}
           {user && (
             <div className="mt-3 flex items-center justify-between border-t border-navy-100 pt-3">
-              <div className="min-w-0 pr-3">
+              <Link
+                to="/profile"
+                onClick={() => setOpen(false)}
+                className="min-w-0 pr-3"
+              >
                 <p className="truncate text-sm font-bold text-navy-900">{user.name}</p>
                 <p className="truncate text-xs text-navy-500">
-                  {user.branch} • {user.regNo}
+                  {user.branch} • {user.regNo} · Tap to edit
                 </p>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={handleSignOut}

@@ -185,13 +185,48 @@ export function AuthProvider({ children }) {
     return { ok: true, user: profile }
   }
 
+  const updateProfile = async ({ name, branch, phone }) => {
+    if (!user) return { ok: false, error: 'You must be signed in to update your profile.' }
+
+    const cleanName = name.trim()
+    const cleanBranch = branch.trim()
+    const cleanPhone = phone.trim()
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        name: cleanName,
+        branch: cleanBranch,
+        phone: cleanPhone,
+      })
+      .eq('id', user.id)
+
+    if (profileError) {
+      return { ok: false, error: profileError.message }
+    }
+
+    // Keep auth metadata in sync as a fallback
+    await supabase.auth.updateUser({
+      data: { name: cleanName, branch: cleanBranch, phone: cleanPhone },
+    })
+
+    const updatedUser = {
+      ...user,
+      name: cleanName,
+      branch: cleanBranch,
+      phone: cleanPhone,
+    }
+    setUser(updatedUser)
+    return { ok: true, user: updatedUser }
+  }
+
   const signOut = async () => {
     await supabase.auth.signOut()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut, updateProfile }}>
       {children}
     </AuthContext.Provider>
   )

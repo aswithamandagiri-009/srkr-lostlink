@@ -132,7 +132,7 @@ export function ItemsProvider({ children }) {
     const { data, error: updateError } = await supabase
       .from('items')
       .update({
-        status: 'claimed',
+        status: 'pending',
         claim,
         claimed_by: user.id,
       })
@@ -149,11 +149,83 @@ export function ItemsProvider({ children }) {
     return { ok: true, item: updated }
   }
 
+  const approveClaim = async (itemId) => {
+    if (!user) return { ok: false, error: 'You must be signed in to approve a claim.' }
+
+    const { data, error: updateError } = await supabase
+      .from('items')
+      .update({ status: 'claimed' })
+      .eq('id', itemId)
+      .eq('user_id', user.id)
+      .select()
+      .single()
+
+    if (updateError) {
+      return { ok: false, error: updateError.message }
+    }
+
+    const updated = fromDbRow(data)
+    setItems((prev) => prev.map((item) => (item.id === itemId ? updated : item)))
+    return { ok: true, item: updated }
+  }
+
+  const rejectClaim = async (itemId, originalType) => {
+    if (!user) return { ok: false, error: 'You must be signed in to reject a claim.' }
+
+    const { data, error: updateError } = await supabase
+      .from('items')
+      .update({
+        status: originalType,
+        claim: null,
+        claimed_by: null,
+      })
+      .eq('id', itemId)
+      .eq('user_id', user.id)
+      .select()
+      .single()
+
+    if (updateError) {
+      return { ok: false, error: updateError.message }
+    }
+
+    const updated = fromDbRow(data)
+    setItems((prev) => prev.map((item) => (item.id === itemId ? updated : item)))
+    return { ok: true, item: updated }
+  }
+
+  const deleteItem = async (itemId) => {
+    if (!user) return { ok: false, error: 'You must be signed in to delete an item.' }
+
+    const { error: deleteError } = await supabase
+      .from('items')
+      .delete()
+      .eq('id', itemId)
+      .eq('user_id', user.id)
+
+    if (deleteError) {
+      return { ok: false, error: deleteError.message }
+    }
+
+    setItems((prev) => prev.filter((item) => item.id !== itemId))
+    return { ok: true }
+  }
+
   const getItemById = (id) => items.find((item) => item.id === id)
 
   return (
     <ItemsContext.Provider
-      value={{ items, loading, error, refreshItems, addItem, claimItem, getItemById }}
+      value={{
+        items,
+        loading,
+        error,
+        refreshItems,
+        addItem,
+        claimItem,
+        approveClaim,
+        rejectClaim,
+        deleteItem,
+        getItemById,
+      }}
     >
       {children}
     </ItemsContext.Provider>

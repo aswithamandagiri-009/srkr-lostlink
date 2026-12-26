@@ -10,6 +10,7 @@ import FilterPanel from '../components/FilterPanel'
 const statusOptions = [
   { value: 'lost', label: 'Lost' },
   { value: 'found', label: 'Found' },
+  { value: 'pending', label: 'Pending' },
   { value: 'claimed', label: 'Claimed' },
 ]
 

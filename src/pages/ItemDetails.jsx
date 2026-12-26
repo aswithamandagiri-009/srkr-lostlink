@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CalendarDays,
+  Check,
   CheckCircle2,
+  Clock,
   GraduationCap,
   Hash,
   ImageOff,
@@ -13,17 +15,22 @@ import {
   Sparkles,
   Tag,
   User,
+  X,
 } from 'lucide-react'
 import { useItems } from '../context/ItemsContext'
+import { useAuth } from '../context/AuthContext'
 import StatusBadge from '../components/StatusBadge'
 import ItemCard from '../components/ItemCard'
 import { findMatches } from '../utils/matchItems'
 
 export default function ItemDetails() {
   const { id } = useParams()
-  const { items, getItemById } = useItems()
+  const { items, getItemById, approveClaim, rejectClaim } = useItems()
+  const { user } = useAuth()
   const item = getItemById(id)
   const [imgError, setImgError] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewError, setReviewError] = useState('')
 
   const matches = useMemo(() => findMatches(item, items, 3), [item, items])
 
@@ -54,8 +61,26 @@ export default function ItemDetails() {
 
   const currentStatus = item.status ?? item.type
   const isLost = item.type === 'lost'
+  const isOwner = Boolean(user?.id && item.userId === user.id)
+  const isClaimant = Boolean(user?.id && item.claimedBy === user.id)
   const showImage = Boolean(item.imageUrl) && !imgError
   const actionLabel = isLost ? 'I Found This' : 'Claim This Item'
+
+  const handleApprove = async () => {
+    setReviewError('')
+    setReviewing(true)
+    const result = await approveClaim(item.id)
+    setReviewing(false)
+    if (!result.ok) setReviewError(result.error)
+  }
+
+  const handleReject = async () => {
+    setReviewError('')
+    setReviewing(true)
+    const result = await rejectClaim(item.id, item.type)
+    setReviewing(false)
+    if (!result.ok) setReviewError(result.error)
+  }
 
   return (
     <section className="container-app py-10">
@@ -163,6 +188,77 @@ export default function ItemDetails() {
                   .
                 </p>
               )}
+            </div>
+          ) : currentStatus === 'pending' ? (
+            isOwner ? (
+              <div className="mt-auto space-y-3 rounded-xl bg-amber-50 p-5 text-sm text-amber-950 ring-1 ring-amber-200">
+                <div className="flex items-center gap-2 font-bold text-amber-900">
+                  <Clock className="h-4 w-4 text-amber-600" />
+                  <span>Pending Claim Request — Please Review</span>
+                </div>
+                {item.claim && (
+                  <div className="space-y-1 text-amber-900">
+                    <p>
+                      <strong>{item.claim.name}</strong>
+                      {item.claim.branch ? ` · ${item.claim.branch}` : ''}
+                      {item.claim.regNo ? ` · ${item.claim.regNo}` : ''}
+                      {item.claim.phone ? ` · ${item.claim.phone}` : ''}
+                    </p>
+                    <p className="rounded-lg bg-white/80 p-3 text-xs leading-relaxed text-navy-700 ring-1 ring-amber-200/70">
+                      {item.claim.details}
+                    </p>
+                  </div>
+                )}
+                {reviewError && (
+                  <p className="text-xs font-semibold text-rose-700">{reviewError}</p>
+                )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleApprove}
+                    disabled={reviewing}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    {reviewing ? 'Saving...' : 'Approve Claim'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReject}
+                    disabled={reviewing}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-5 py-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-auto rounded-xl bg-amber-50 p-5 text-sm text-amber-900 ring-1 ring-amber-200">
+                <div className="flex items-center gap-2 font-bold">
+                  <Clock className="h-4 w-4 text-amber-600" />
+                  <span>
+                    {isClaimant
+                      ? 'Your claim is pending review'
+                      : 'Claim request pending review'}
+                  </span>
+                </div>
+                <p className="mt-1 text-amber-800">
+                  {isClaimant
+                    ? 'The reporter will verify your details and approve or reject your request.'
+                    : 'Someone has already submitted a request for this item.'}
+                </p>
+              </div>
+            )
+          ) : isOwner ? (
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl bg-navy-50 p-4 text-sm text-navy-700 ring-1 ring-navy-100">
+              <span className="font-semibold">You reported this item.</span>
+              <Link
+                to="/my-reports"
+                className="rounded-full bg-navy-900 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-700"
+              >
+                Manage in My Reports
+              </Link>
             </div>
           ) : (
             <Link
