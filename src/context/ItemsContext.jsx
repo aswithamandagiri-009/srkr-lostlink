@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
+import {
+  playNotificationSound,
+  unlockNotificationSound,
+} from '../utils/playNotificationSound'
 
 // ItemsContext reads and writes real LostLink data in Supabase (`items` table
 // and `item-images` storage bucket), and listens to Supabase Realtime for live
@@ -8,6 +12,7 @@ import { useAuth } from './AuthContext'
 
 const ItemsContext = createContext(null)
 const BROWSER_NOTIF_KEY = 'lostlink_browser_notifs'
+const SOUND_NOTIF_KEY = 'lostlink_sound_notifs'
 
 function fromDbRow(row) {
   return {
@@ -43,6 +48,16 @@ function readBrowserNotifPref() {
   }
 }
 
+function readSoundNotifPref() {
+  if (typeof window === 'undefined') return true
+  try {
+    const raw = localStorage.getItem(SOUND_NOTIF_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
 export function ItemsProvider({ children }) {
   const { user } = useAuth()
   const [items, setItems] = useState([])
@@ -50,13 +65,30 @@ export function ItemsProvider({ children }) {
   const [error, setError] = useState('')
   const [toast, setToast] = useState(null)
   const [browserNotifsEnabled, setBrowserNotifsEnabled] = useState(readBrowserNotifPref)
+  const [soundEnabled, setSoundEnabled] = useState(readSoundNotifPref)
   const toastTimerRef = useRef(null)
+
+  // Unlock browser AudioContext after the user's first tap/click so notification
+  // chimes are allowed to play automatically when alerts arrive later.
+  useEffect(() => {
+    const unlock = () => unlockNotificationSound()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    window.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
 
   const showAlert = useCallback(
     ({ title, body, to }) => {
       setToast({ title, body, to })
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
       toastTimerRef.current = setTimeout(() => setToast(null), 6500)
+
+      if (soundEnabled) {
+        playNotificationSound()
+      }
 
       if (
         browserNotifsEnabled &&
@@ -68,14 +100,31 @@ export function ItemsProvider({ children }) {
           new Notification(title, {
             body,
             icon: '/favicon.svg',
+            silent: !soundEnabled,
           })
         } catch {
           // Ignore browsers that restrict Notification constructor
         }
       }
     },
-    [browserNotifsEnabled],
+    [browserNotifsEnabled, soundEnabled],
   )
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem(SOUND_NOTIF_KEY, String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      if (next) {
+        unlockNotificationSound()
+        playNotificationSound()
+      }
+      return next
+    })
+  }, [])
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
@@ -368,6 +417,8 @@ export function ItemsProvider({ children }) {
         dismissToast,
         browserNotifsEnabled,
         toggleBrowserNotifs,
+        soundEnabled,
+        toggleSound,
         refreshItems,
         addItem,
         claimItem,

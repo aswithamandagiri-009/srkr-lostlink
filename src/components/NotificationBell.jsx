@@ -8,6 +8,8 @@ import {
   Clock,
   FileCheck2,
   FilePlus2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useItems } from '../context/ItemsContext'
@@ -50,7 +52,13 @@ function formatTimeAgo(dateStr) {
 
 export default function NotificationBell() {
   const { user } = useAuth()
-  const { items, browserNotifsEnabled, toggleBrowserNotifs } = useItems()
+  const {
+    items,
+    browserNotifsEnabled,
+    toggleBrowserNotifs,
+    soundEnabled,
+    toggleSound,
+  } = useItems()
   const [open, setOpen] = useState(false)
   const [seenIds, setSeenIds] = useState(() => readSeenIds(user?.id))
   const containerRef = useRef(null)
@@ -174,25 +182,49 @@ export default function NotificationBell() {
             )}
           </div>
 
-          {browserSupported && (
-            <div className="flex items-center justify-between gap-2 border-b border-navy-100 bg-navy-50/50 px-4 py-2.5">
+          <div className="divide-y divide-navy-100 border-b border-navy-100 bg-navy-50/50">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-navy-700">
-                <BellRing className="h-3.5 w-3.5 text-lavender-600" />
-                Browser popup alerts
+                {soundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5 text-lavender-600" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5 text-navy-400" />
+                )}
+                Notification sound
               </span>
               <button
                 type="button"
-                onClick={toggleBrowserNotifs}
+                onClick={toggleSound}
                 className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                  browserNotifsEnabled
+                  soundEnabled
                     ? 'bg-emerald-100 text-emerald-700'
                     : 'bg-white text-navy-700 ring-1 ring-navy-200 hover:bg-lavender-50'
                 }`}
               >
-                {browserNotifsEnabled ? 'ON' : 'Enable'}
+                {soundEnabled ? 'ON' : 'OFF'}
               </button>
             </div>
-          )}
+
+            {browserSupported && (
+              <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-navy-700">
+                  <BellRing className="h-3.5 w-3.5 text-lavender-600" />
+                  Browser popup alerts
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleBrowserNotifs}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                    browserNotifsEnabled
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-white text-navy-700 ring-1 ring-navy-200 hover:bg-lavender-50'
+                  }`}
+                >
+                  {browserNotifsEnabled ? 'ON' : 'Enable'}
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="max-h-80 divide-y divide-navy-50 overflow-y-auto">
             {notifications.length === 0 ? (
