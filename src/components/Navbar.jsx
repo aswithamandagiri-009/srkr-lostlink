@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Menu, X, LogOut, User } from 'lucide-react'
+import { Menu, X, LogOut, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LostLinkLogo from './LostLinkLogo'
 import NotificationBell from './NotificationBell'
@@ -54,6 +54,21 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-lavender-600 text-white'
+                    : 'text-lavender-700 hover:bg-lavender-50'
+                }`
+              }
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Admin
+            </NavLink>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -113,6 +128,20 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                `mt-1 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+                  isActive ? 'bg-lavender-600 text-white' : 'text-lavender-700 hover:bg-lavender-50'
+                }`
+              }
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Admin Dashboard
+            </NavLink>
+          )}
           {user && (
             <div className="mt-3 flex items-center justify-between border-t border-navy-100 pt-3">
               <Link

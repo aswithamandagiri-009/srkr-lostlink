@@ -18,9 +18,9 @@ function regNoToEmail(regNo) {
 async function fetchProfile(authUser) {
   if (!authUser) return null
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
-    .select('id, name, branch, reg_no, phone')
+    .select('id, name, branch, reg_no, phone, role')
     .eq('id', authUser.id)
     .maybeSingle()
 
@@ -31,6 +31,27 @@ async function fetchProfile(authUser) {
       branch: data.branch,
       regNo: data.reg_no,
       phone: data.phone,
+      role: data.role ?? 'student',
+    }
+  }
+
+  // Fallback if the optional `role` column SQL hasn't been run yet
+  if (error) {
+    const { data: basic } = await supabase
+      .from('profiles')
+      .select('id, name, branch, reg_no, phone')
+      .eq('id', authUser.id)
+      .maybeSingle()
+
+    if (basic) {
+      return {
+        id: basic.id,
+        name: basic.name,
+        branch: basic.branch,
+        regNo: basic.reg_no,
+        phone: basic.phone,
+        role: 'student',
+      }
     }
   }
 
@@ -42,6 +63,7 @@ async function fetchProfile(authUser) {
     branch: meta.branch ?? '',
     regNo: meta.reg_no ?? '',
     phone: meta.phone ?? '',
+    role: 'student',
   }
 }
 

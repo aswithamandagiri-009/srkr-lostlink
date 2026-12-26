@@ -15,6 +15,7 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import MyReports from './pages/MyReports'
 import Profile from './pages/Profile'
+import AdminDashboard from './pages/AdminDashboard'
 
 function AuthLoadingScreen() {
   return (
@@ -117,6 +118,14 @@ export default function App() {
               element={
                 <ProtectedLayout>
                   <Profile />
+                </ProtectedLayout>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedLayout>
+                  <AdminDashboard />
                 </ProtectedLayout>
               }
             />

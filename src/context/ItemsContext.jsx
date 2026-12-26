@@ -347,13 +347,16 @@ export function ItemsProvider({ children }) {
   const approveClaim = async (itemId) => {
     if (!user) return { ok: false, error: 'You must be signed in to approve a claim.' }
 
-    const { data, error: updateError } = await supabase
+    let query = supabase
       .from('items')
       .update({ status: 'claimed' })
       .eq('id', itemId)
-      .eq('user_id', user.id)
-      .select()
-      .single()
+
+    if (user.role !== 'admin') {
+      query = query.eq('user_id', user.id)
+    }
+
+    const { data, error: updateError } = await query.select().single()
 
     if (updateError) {
       return { ok: false, error: updateError.message }
@@ -367,7 +370,7 @@ export function ItemsProvider({ children }) {
   const rejectClaim = async (itemId, originalType) => {
     if (!user) return { ok: false, error: 'You must be signed in to reject a claim.' }
 
-    const { data, error: updateError } = await supabase
+    let query = supabase
       .from('items')
       .update({
         status: originalType,
@@ -375,9 +378,12 @@ export function ItemsProvider({ children }) {
         claimed_by: null,
       })
       .eq('id', itemId)
-      .eq('user_id', user.id)
-      .select()
-      .single()
+
+    if (user.role !== 'admin') {
+      query = query.eq('user_id', user.id)
+    }
+
+    const { data, error: updateError } = await query.select().single()
 
     if (updateError) {
       return { ok: false, error: updateError.message }
@@ -391,11 +397,13 @@ export function ItemsProvider({ children }) {
   const deleteItem = async (itemId) => {
     if (!user) return { ok: false, error: 'You must be signed in to delete an item.' }
 
-    const { error: deleteError } = await supabase
-      .from('items')
-      .delete()
-      .eq('id', itemId)
-      .eq('user_id', user.id)
+    let query = supabase.from('items').delete().eq('id', itemId)
+
+    if (user.role !== 'admin') {
+      query = query.eq('user_id', user.id)
+    }
+
+    const { error: deleteError } = await query
 
     if (deleteError) {
       return { ok: false, error: deleteError.message }
